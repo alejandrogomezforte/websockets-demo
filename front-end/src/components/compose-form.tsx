@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { sendEmail } from "@/lib/api";
 
-export function ComposePage() {
-  const navigate = useNavigate();
+interface ComposeFormProps {
+  onClose: () => void;
+}
+
+export function ComposeForm({ onClose }: ComposeFormProps) {
   const [form, setForm] = useState({
     from: "",
     to: "",
@@ -26,7 +28,7 @@ export function ComposePage() {
     setSending(true);
     try {
       await sendEmail(form);
-      navigate("/");
+      onClose();
     } finally {
       setSending(false);
     }
@@ -35,13 +37,8 @@ export function ComposePage() {
   const isValid = form.from && form.to && form.subject && form.body;
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/">Back to Inbox</Link>
-        </Button>
-        <h2 className="text-lg font-medium">Compose Email</h2>
-      </div>
+    <div className="space-y-6">
+      <h2 className="text-lg font-medium">Compose Email</h2>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">

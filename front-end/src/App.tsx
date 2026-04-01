@@ -1,37 +1,83 @@
-import { Routes, Route, Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ConnectionStatusBadge } from "@/components/connection-status";
 import { useWebSocket } from "@/hooks/use-websocket";
-import { InboxPage } from "@/pages/inbox-page";
-import { EmailDetailPage } from "@/pages/email-detail-page";
-import { ComposePage } from "@/pages/compose-page";
+import { EmailsTable } from "@/components/emails-table";
+import { SidePanel } from "@/components/side-panel";
+import { ComposeForm } from "@/components/compose-form";
+import { EmailDetail } from "@/components/email-detail";
 
 function App() {
   const { emails, unreadCount, connectionStatus, onMessage } = useWebSocket();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const isComposing = searchParams.has("compose");
+  const selectedEmailId = searchParams.get("email")
+    ? Number(searchParams.get("email"))
+    : null;
+  const panelOpen = isComposing || selectedEmailId !== null;
+
+  function openCompose() {
+    setSearchParams({ compose: "" });
+  }
+
+  function openEmail(id: number) {
+    setSearchParams({ email: String(id) });
+  }
+
+  function closePanel() {
+    setSearchParams({});
+  }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       <header className="border-b px-6 py-4 flex items-center justify-between">
-        <Link to="/" className="text-2xl font-semibold hover:opacity-80">
+        <button
+          onClick={closePanel}
+          className="text-2xl font-semibold hover:opacity-80"
+        >
           Inbox
-        </Link>
+        </button>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
-            <Badge variant="destructive">
-              {unreadCount} unread
-            </Badge>
+            <Badge variant="destructive">{unreadCount} unread</Badge>
           )}
           <ConnectionStatusBadge status={connectionStatus} />
         </div>
       </header>
-      <Routes>
-        <Route path="/" element={<InboxPage emails={emails} />} />
-        <Route
-          path="/email/:id"
-          element={<EmailDetailPage emails={emails} onMessage={onMessage} />}
-        />
-        <Route path="/compose" element={<ComposePage />} />
-      </Routes>
+
+      <div className="flex-1 flex flex-col md:flex-row min-h-0">
+        {/* Inbox table — always visible */}
+        <div
+          className={`${panelOpen ? "md:w-1/2" : "w-full"} overflow-y-auto p-6 space-y-4`}
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-medium">
+              {emails.length} email{emails.length !== 1 && "s"}
+            </h2>
+            <Button onClick={openCompose}>Compose</Button>
+          </div>
+          <EmailsTable
+            emails={emails}
+            selectedId={selectedEmailId}
+            onSelectEmail={openEmail}
+          />
+        </div>
+
+        {/* Side panel */}
+        <SidePanel open={panelOpen} onClose={closePanel}>
+          {isComposing && <ComposeForm onClose={closePanel} />}
+          {selectedEmailId !== null && (
+            <EmailDetail
+              emailId={selectedEmailId}
+              emails={emails}
+              onMessage={onMessage}
+              onClose={closePanel}
+            />
+          )}
+        </SidePanel>
+      </div>
     </div>
   );
 }

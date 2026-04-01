@@ -256,6 +256,7 @@ Each phase has a dedicated document in `docs/` with detailed implementation step
 | 1 | [phase-1-project-setup.md](phase-1-project-setup.md) | Scaffold both projects with full stack | — |
 | 2 | [phase-2-crud.md](phase-2-crud.md) | Email CRUD operations (REST only, no WebSocket) | Phase 1 |
 | 3 | [phase-3-websockets.md](phase-3-websockets.md) | Real-time updates via WebSocket | Phase 2 |
+| 4 | [phase-4-side-panel.md](phase-4-side-panel.md) | Collapsible side panel layout | Phase 3 |
 
 ### Phase 1 — Project Setup
 Scaffold the back-end (Express + ws + cors) and front-end (Vite + React-TS + shadcn/ui) projects. Verify both run and the front-end can call the back-end.
@@ -272,3 +273,9 @@ Layer WebSocket on top of the working CRUD:
 - **Unread count badge** in a top toolbar — updated in real-time via WebSocket
 - **New email appears** in the inbox table when another user sends one
 - **Archive notification** — if viewing an email that gets archived by another user, update the view live
+
+### Phase 4 — Side Panel Layout
+Replace page navigation with a collapsible side panel:
+- **Compose & read** in a side panel while the inbox table stays visible
+- **Real-time feedback** — see the table update as you send or archive from the panel
+- **Responsive** — 50/50 split on desktop, stacked full-width on mobile

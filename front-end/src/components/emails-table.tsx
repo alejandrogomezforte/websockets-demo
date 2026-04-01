@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import {
   Table,
   TableBody,
@@ -14,15 +13,14 @@ import { updateEmail } from "@/lib/api";
 
 interface EmailsTableProps {
   emails: Email[];
+  selectedId?: number | null;
+  onSelectEmail: (id: number) => void;
 }
 
-export function EmailsTable({ emails }: EmailsTableProps) {
-  const navigate = useNavigate();
-
+export function EmailsTable({ emails, selectedId, onSelectEmail }: EmailsTableProps) {
   async function handleArchive(e: React.MouseEvent, id: number) {
     e.stopPropagation();
     await updateEmail(id, { archived: true });
-    // No need to re-fetch — WebSocket broadcast will update the list
   }
 
   function formatTimestamp(ts: string) {
@@ -49,8 +47,8 @@ export function EmailsTable({ emails }: EmailsTableProps) {
         {emails.map((email) => (
           <TableRow
             key={email.id}
-            className="cursor-pointer"
-            onClick={() => navigate(`/email/${email.id}`)}
+            className={`cursor-pointer ${selectedId === email.id ? "bg-muted" : ""}`}
+            onClick={() => onSelectEmail(email.id)}
           >
             <TableCell className={email.read ? "" : "font-semibold"}>
               {email.from}
