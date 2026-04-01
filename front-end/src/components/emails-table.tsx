@@ -14,16 +14,15 @@ import { updateEmail } from "@/lib/api";
 
 interface EmailsTableProps {
   emails: Email[];
-  onArchive: () => void;
 }
 
-export function EmailsTable({ emails, onArchive }: EmailsTableProps) {
+export function EmailsTable({ emails }: EmailsTableProps) {
   const navigate = useNavigate();
 
   async function handleArchive(e: React.MouseEvent, id: number) {
     e.stopPropagation();
     await updateEmail(id, { archived: true });
-    onArchive();
+    // No need to re-fetch — WebSocket broadcast will update the list
   }
 
   function formatTimestamp(ts: string) {
