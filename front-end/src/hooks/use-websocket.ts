@@ -19,7 +19,7 @@ interface UseWebSocketReturn {
   connectionStatus: ConnectionStatus;
 }
 
-const WS_URL = "ws://localhost:3000";
+const WS_BASE = "ws://localhost:3000";
 const MAX_BACKOFF = 30000;
 
 function upsert(list: Email[], email: Email): Email[] {
@@ -33,7 +33,7 @@ function remove(list: Email[], id: number): Email[] {
   return list.filter((e) => e.id !== id);
 }
 
-export function useWebSocket(): UseWebSocketReturn {
+export function useWebSocket(token: string): UseWebSocketReturn {
   const [emails, setEmails] = useState<Email[]>([]);
   const [archivedEmails, setArchivedEmails] = useState<Email[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -60,7 +60,7 @@ export function useWebSocket(): UseWebSocketReturn {
 
       setConnectionStatus("reconnecting");
       lastSeqRef.current = null;
-      const ws = new WebSocket(WS_URL);
+      const ws = new WebSocket(`${WS_BASE}?token=${token}`);
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -157,7 +157,7 @@ export function useWebSocket(): UseWebSocketReturn {
         wsRef.current.close();
       }
     };
-  }, [recalcUnread]);
+  }, [token, recalcUnread]);
 
   return { emails, archivedEmails, unreadCount, connectionStatus };
 }
