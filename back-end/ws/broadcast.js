@@ -1,36 +1,36 @@
 const WebSocket = require("ws");
 const store = require("../store");
 
-function buildEmailsPayload() {
+function broadcast(wss, payload) {
+  const message = JSON.stringify(payload);
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(message);
+    }
+  });
+}
+
+function buildSyncPayload() {
   const emails = store.getEmails();
   const archivedEmails = store.getEmails({ archived: true });
   return {
-    type: "emails_updated",
+    type: "emails_sync",
     emails,
     archivedEmails,
     unreadCount: emails.filter((e) => !e.read).length,
   };
 }
 
-function broadcastEmailsUpdated(wss) {
-  const message = JSON.stringify(buildEmailsPayload());
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message);
-    }
-  });
+function broadcastEmailCreated(wss, email) {
+  broadcast(wss, { type: "email_created", email });
 }
 
-function broadcastEmailArchived(wss, emailId) {
-  const message = JSON.stringify({
-    type: "email_archived",
-    emailId,
-  });
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message);
-    }
-  });
+function broadcastEmailUpdated(wss, email) {
+  broadcast(wss, { type: "email_updated", email });
 }
 
-module.exports = { buildEmailsPayload, broadcastEmailsUpdated, broadcastEmailArchived };
+module.exports = {
+  buildSyncPayload,
+  broadcastEmailCreated,
+  broadcastEmailUpdated,
+};

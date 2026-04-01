@@ -40,10 +40,3 @@ export async function updateEmail(
   if (!res.ok) throw new Error("Failed to update email");
   return res.json();
 }
-
-export async function deleteEmail(id: number): Promise<void> {
-  const res = await fetch(`${API_BASE}/emails/${id}`, {
-    method: "DELETE",
-  });
-  if (!res.ok) throw new Error("Failed to delete email");
-}

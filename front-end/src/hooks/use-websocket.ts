@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import type { Email } from "@/types";
 
 export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
@@ -8,6 +8,7 @@ interface WebSocketMessage {
   emails?: Email[];
   archivedEmails?: Email[];
   unreadCount?: number;
+  email?: Email;
 }
 
 interface UseWebSocketReturn {
@@ -20,6 +21,17 @@ interface UseWebSocketReturn {
 const WS_URL = "ws://localhost:3000";
 const MAX_BACKOFF = 30000;
 
+function upsert(list: Email[], email: Email): Email[] {
+  const exists = list.some((e) => e.id === email.id);
+  return exists
+    ? list.map((e) => (e.id === email.id ? email : e))
+    : [...list, email];
+}
+
+function remove(list: Email[], id: number): Email[] {
+  return list.filter((e) => e.id !== id);
+}
+
 export function useWebSocket(): UseWebSocketReturn {
   const [emails, setEmails] = useState<Email[]>([]);
   const [archivedEmails, setArchivedEmails] = useState<Email[]>([]);
@@ -30,6 +42,13 @@ export function useWebSocket(): UseWebSocketReturn {
   const wsRef = useRef<WebSocket | null>(null);
   const backoffRef = useRef(1000);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const recalcUnread = useCallback(() => {
+    setEmails((prev) => {
+      setUnreadCount(prev.filter((e) => !e.read).length);
+      return prev;
+    });
+  }, []);
 
   useEffect(() => {
     let unmounted = false;
@@ -53,10 +72,34 @@ export function useWebSocket(): UseWebSocketReturn {
         try {
           const msg: WebSocketMessage = JSON.parse(event.data);
 
-          if (msg.type === "emails_updated") {
-            setEmails(msg.emails ?? []);
-            setArchivedEmails(msg.archivedEmails ?? []);
-            setUnreadCount(msg.unreadCount ?? 0);
+          switch (msg.type) {
+            case "emails_sync":
+              setEmails(msg.emails ?? []);
+              setArchivedEmails(msg.archivedEmails ?? []);
+              setUnreadCount(msg.unreadCount ?? 0);
+              break;
+
+            case "email_created":
+              if (msg.email) {
+                setEmails((prev) => [...prev, msg.email!]);
+                recalcUnread();
+              }
+              break;
+
+            case "email_updated":
+              if (msg.email) {
+                const updated = msg.email;
+                if (updated.archived) {
+                  setEmails((prev) => remove(prev, updated.id));
+                  setArchivedEmails((prev) => upsert(prev, updated));
+                } else {
+                  setArchivedEmails((prev) => remove(prev, updated.id));
+                  setEmails((prev) => upsert(prev, updated));
+                }
+                recalcUnread();
+              }
+              break;
+
           }
         } catch {
           console.error("[WS] Failed to parse message");
@@ -94,7 +137,7 @@ export function useWebSocket(): UseWebSocketReturn {
         wsRef.current.close();
       }
     };
-  }, []);
+  }, [recalcUnread]);
 
   return { emails, archivedEmails, unreadCount, connectionStatus };
 }

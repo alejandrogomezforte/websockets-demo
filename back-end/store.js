@@ -41,15 +41,8 @@ function updateEmail(id, data) {
   return email;
 }
 
-function deleteEmail(id) {
-  const index = emails.findIndex((e) => e.id === id);
-  if (index === -1) return false;
-  emails.splice(index, 1);
-  return true;
-}
-
 function getNextId() {
   return nextId;
 }
 
-module.exports = { getEmails, getEmailById, addEmail, updateEmail, deleteEmail, getNextId };
+module.exports = { getEmails, getEmailById, addEmail, updateEmail, getNextId };
