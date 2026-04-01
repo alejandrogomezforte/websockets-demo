@@ -5,6 +5,7 @@ export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
 
 interface WebSocketMessage {
   type: string;
+  seq?: number;
   emails?: Email[];
   archivedEmails?: Email[];
   unreadCount?: number;
@@ -42,6 +43,7 @@ export function useWebSocket(): UseWebSocketReturn {
   const wsRef = useRef<WebSocket | null>(null);
   const backoffRef = useRef(1000);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSeqRef = useRef<number | null>(null);
 
   const recalcUnread = useCallback(() => {
     setEmails((prev) => {
@@ -57,6 +59,7 @@ export function useWebSocket(): UseWebSocketReturn {
       if (unmounted) return;
 
       setConnectionStatus("reconnecting");
+      lastSeqRef.current = null;
       const ws = new WebSocket(WS_URL);
       wsRef.current = ws;
 
@@ -72,13 +75,31 @@ export function useWebSocket(): UseWebSocketReturn {
         try {
           const msg: WebSocketMessage = JSON.parse(event.data);
 
-          switch (msg.type) {
-            case "emails_sync":
-              setEmails(msg.emails ?? []);
-              setArchivedEmails(msg.archivedEmails ?? []);
-              setUnreadCount(msg.unreadCount ?? 0);
-              break;
+          // Sync messages reset the sequence tracker
+          if (msg.type === "emails_sync") {
+            lastSeqRef.current = msg.seq ?? null;
+            setEmails(msg.emails ?? []);
+            setArchivedEmails(msg.archivedEmails ?? []);
+            setUnreadCount(msg.unreadCount ?? 0);
+            return;
+          }
 
+          // For delta messages, check sequence continuity
+          if (msg.seq != null && lastSeqRef.current != null) {
+            if (msg.seq !== lastSeqRef.current + 1) {
+              console.warn(
+                `[WS] Sequence gap detected: expected ${lastSeqRef.current + 1}, got ${msg.seq}. Requesting re-sync.`
+              );
+              ws.send(JSON.stringify({ type: "get_emails" }));
+              return;
+            }
+          }
+          if (msg.seq != null) {
+            lastSeqRef.current = msg.seq;
+          }
+
+          // Apply deltas
+          switch (msg.type) {
             case "email_created":
               if (msg.email) {
                 setEmails((prev) => [...prev, msg.email!]);
@@ -99,7 +120,6 @@ export function useWebSocket(): UseWebSocketReturn {
                 recalcUnread();
               }
               break;
-
           }
         } catch {
           console.error("[WS] Failed to parse message");

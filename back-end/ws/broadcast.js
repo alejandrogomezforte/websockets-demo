@@ -1,8 +1,14 @@
 const WebSocket = require("ws");
 const store = require("../store");
 
+let seq = 0;
+
+function getCurrentSeq() {
+  return seq;
+}
+
 function broadcast(wss, payload) {
-  const message = JSON.stringify(payload);
+  const message = JSON.stringify({ ...payload, seq: ++seq });
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
       client.send(message);
@@ -15,6 +21,7 @@ function buildSyncPayload() {
   const archivedEmails = store.getEmails({ archived: true });
   return {
     type: "emails_sync",
+    seq,
     emails,
     archivedEmails,
     unreadCount: emails.filter((e) => !e.read).length,
@@ -30,6 +37,7 @@ function broadcastEmailUpdated(wss, email) {
 }
 
 module.exports = {
+  getCurrentSeq,
   buildSyncPayload,
   broadcastEmailCreated,
   broadcastEmailUpdated,

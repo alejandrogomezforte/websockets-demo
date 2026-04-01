@@ -9,7 +9,7 @@ function handleConnection(ws) {
   // 1. Send connection acknowledgment
   ws.send(JSON.stringify({ type: "connection_ack", clientId }));
 
-  // 2. Send full sync (only on connection)
+  // 2. Send full sync with current seq (only on connection)
   ws.send(JSON.stringify(buildSyncPayload()));
 
   // 3. Handle incoming messages
@@ -18,6 +18,7 @@ function handleConnection(ws) {
       const msg = JSON.parse(raw.toString());
 
       if (msg.type === "get_emails") {
+        // Re-sync: send full state with current seq
         ws.send(JSON.stringify(buildSyncPayload()));
       } else {
         ws.send(
