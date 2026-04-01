@@ -1,13 +1,19 @@
 const WebSocket = require("ws");
 const store = require("../store");
 
-function broadcastEmailsUpdated(wss) {
+function buildEmailsPayload() {
   const emails = store.getEmails();
-  const message = JSON.stringify({
+  const archivedEmails = store.getEmails({ archived: true });
+  return {
     type: "emails_updated",
     emails,
+    archivedEmails,
     unreadCount: emails.filter((e) => !e.read).length,
-  });
+  };
+}
+
+function broadcastEmailsUpdated(wss) {
+  const message = JSON.stringify(buildEmailsPayload());
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
       client.send(message);
@@ -27,4 +33,4 @@ function broadcastEmailArchived(wss, emailId) {
   });
 }
 
-module.exports = { broadcastEmailsUpdated, broadcastEmailArchived };
+module.exports = { buildEmailsPayload, broadcastEmailsUpdated, broadcastEmailArchived };

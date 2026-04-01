@@ -1,4 +1,4 @@
-const store = require("../store");
+const { buildEmailsPayload } = require("./broadcast");
 
 let clientCounter = 0;
 
@@ -10,14 +10,7 @@ function handleConnection(ws) {
   ws.send(JSON.stringify({ type: "connection_ack", clientId }));
 
   // 2. Send current email list immediately
-  const emails = store.getEmails();
-  ws.send(
-    JSON.stringify({
-      type: "emails_updated",
-      emails,
-      unreadCount: emails.filter((e) => !e.read).length,
-    })
-  );
+  ws.send(JSON.stringify(buildEmailsPayload()));
 
   // 3. Handle incoming messages
   ws.on("message", (raw) => {
@@ -25,14 +18,7 @@ function handleConnection(ws) {
       const msg = JSON.parse(raw.toString());
 
       if (msg.type === "get_emails") {
-        const emails = store.getEmails();
-        ws.send(
-          JSON.stringify({
-            type: "emails_updated",
-            emails,
-            unreadCount: emails.filter((e) => !e.read).length,
-          })
-        );
+        ws.send(JSON.stringify(buildEmailsPayload()));
       } else {
         ws.send(
           JSON.stringify({

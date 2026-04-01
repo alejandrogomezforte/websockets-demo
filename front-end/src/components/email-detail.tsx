@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Archive, MailOpen, MailWarning } from "lucide-react";
+import { Archive, ArchiveRestore, MailOpen, MailWarning } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,9 +55,9 @@ export function EmailDetail({ emailId, emails, onMessage, onClose }: EmailDetail
     return unsubscribe;
   }, [emailId, onMessage, emails, email, archivedBanner]);
 
-  async function handleArchive() {
+  async function handleToggleArchive() {
     if (!email) return;
-    await updateEmail(email.id, { archived: true });
+    await updateEmail(email.id, { archived: !email.archived });
     onClose();
   }
 
@@ -88,13 +88,20 @@ export function EmailDetail({ emailId, emails, onMessage, onClose }: EmailDetail
 
       {!archivedBanner && (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" onClick={handleArchive} className="gap-1.5">
-              <Archive className="h-4 w-4" />
-              Archive
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Archive this email</TooltipContent>
+          <TooltipTrigger
+            render={
+              <Button variant="ghost" size="sm" onClick={handleToggleArchive} className="gap-1.5">
+                {email.archived ? (
+                  <><ArchiveRestore className="h-4 w-4" /> Unarchive</>
+                ) : (
+                  <><Archive className="h-4 w-4" /> Archive</>
+                )}
+              </Button>
+            }
+          />
+          <TooltipContent>
+            {email.archived ? "Unarchive this email" : "Archive this email"}
+          </TooltipContent>
         </Tooltip>
       )}
 

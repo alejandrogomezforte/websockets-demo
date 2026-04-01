@@ -6,6 +6,7 @@ export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
 interface WebSocketMessage {
   type: string;
   emails?: Email[];
+  archivedEmails?: Email[];
   unreadCount?: number;
   clientId?: string;
   emailId?: number;
@@ -16,6 +17,7 @@ type MessageHandler = (msg: WebSocketMessage) => void;
 
 interface UseWebSocketReturn {
   emails: Email[];
+  archivedEmails: Email[];
   unreadCount: number;
   connectionStatus: ConnectionStatus;
   onMessage: (handler: MessageHandler) => () => void;
@@ -26,6 +28,7 @@ const MAX_BACKOFF = 30000;
 
 export function useWebSocket(): UseWebSocketReturn {
   const [emails, setEmails] = useState<Email[]>([]);
+  const [archivedEmails, setArchivedEmails] = useState<Email[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>("disconnected");
@@ -66,6 +69,7 @@ export function useWebSocket(): UseWebSocketReturn {
 
           if (msg.type === "emails_updated") {
             setEmails(msg.emails ?? []);
+            setArchivedEmails(msg.archivedEmails ?? []);
             setUnreadCount(msg.unreadCount ?? 0);
           }
 
@@ -109,5 +113,5 @@ export function useWebSocket(): UseWebSocketReturn {
     };
   }, []);
 
-  return { emails, unreadCount, connectionStatus, onMessage };
+  return { emails, archivedEmails, unreadCount, connectionStatus, onMessage };
 }

@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Mail, MailPlus } from "lucide-react";
+import { Archive, Inbox, Mail, MailPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,15 +15,22 @@ import { SidePanel } from "@/components/side-panel";
 import { ComposeForm } from "@/components/compose-form";
 import { EmailDetail } from "@/components/email-detail";
 
+type ViewFilter = "inbox" | "archived";
+
 function App() {
-  const { emails, unreadCount, connectionStatus, onMessage } = useWebSocket();
+  const { emails, archivedEmails, unreadCount, connectionStatus, onMessage } =
+    useWebSocket();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [viewFilter, setViewFilter] = useState<ViewFilter>("inbox");
 
   const isComposing = searchParams.has("compose");
   const selectedEmailId = searchParams.get("email")
     ? Number(searchParams.get("email"))
     : null;
   const panelOpen = isComposing || selectedEmailId !== null;
+
+  const isArchiveView = viewFilter === "archived";
+  const displayedEmails = isArchiveView ? archivedEmails : emails;
 
   function openCompose() {
     setSearchParams({ compose: "" });
@@ -67,22 +75,42 @@ function App() {
           className={`${panelOpen ? "md:w-1/2" : "w-full"} overflow-y-auto p-6 space-y-4`}
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-medium">
-              {emails.length} email{emails.length !== 1 && "s"}
-            </h2>
+            <div className="flex items-center gap-1 rounded-md border p-1">
+              <Button
+                variant={viewFilter === "inbox" ? "default" : "ghost"}
+                size="sm"
+                className="gap-1.5"
+                onClick={() => setViewFilter("inbox")}
+              >
+                <Inbox className="h-4 w-4" />
+                Inbox ({emails.length})
+              </Button>
+              <Button
+                variant={viewFilter === "archived" ? "default" : "ghost"}
+                size="sm"
+                className="gap-1.5"
+                onClick={() => setViewFilter("archived")}
+              >
+                <Archive className="h-4 w-4" />
+                Archived ({archivedEmails.length})
+              </Button>
+            </div>
             <Tooltip>
-              <TooltipTrigger asChild>
-                <Button onClick={openCompose} className="gap-1.5">
-                  <MailPlus className="h-4 w-4" />
-                  Compose
-                </Button>
-              </TooltipTrigger>
+              <TooltipTrigger
+                render={
+                  <Button onClick={openCompose} className="gap-1.5">
+                    <MailPlus className="h-4 w-4" />
+                    Compose
+                  </Button>
+                }
+              />
               <TooltipContent>Write a new email</TooltipContent>
             </Tooltip>
           </div>
           <EmailsTable
-            emails={emails}
+            emails={displayedEmails}
             selectedId={selectedEmailId}
+            isArchiveView={isArchiveView}
             onSelectEmail={openEmail}
           />
         </div>

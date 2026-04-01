@@ -257,6 +257,7 @@ Each phase has a dedicated document in `docs/` with detailed implementation step
 | 2 | [phase-2-crud.md](phase-2-crud.md) | Email CRUD operations (REST only, no WebSocket) | Phase 1 |
 | 3 | [phase-3-websockets.md](phase-3-websockets.md) | Real-time updates via WebSocket | Phase 2 |
 | 4 | [phase-4-side-panel.md](phase-4-side-panel.md) | Collapsible side panel layout | Phase 3 |
+| 5 | [phase-5-archive-filter.md](phase-5-archive-filter.md) | Archive view & inbox/archived toggle | Phase 4 |
 
 ### Phase 1 — Project Setup
 Scaffold the back-end (Express + ws + cors) and front-end (Vite + React-TS + shadcn/ui) projects. Verify both run and the front-end can call the back-end.
@@ -279,3 +280,9 @@ Replace page navigation with a collapsible side panel:
 - **Compose & read** in a side panel while the inbox table stays visible
 - **Real-time feedback** — see the table update as you send or archive from the panel
 - **Responsive** — 50/50 split on desktop, stacked full-width on mobile
+
+### Phase 5 — Archive View & Toggle
+Make archived emails accessible again:
+- **Inbox/Archived toggle** in the toolbar — two buttons showing counts
+- **Unarchive** action to move emails back to inbox
+- **Real-time** — both views update live via WebSocket

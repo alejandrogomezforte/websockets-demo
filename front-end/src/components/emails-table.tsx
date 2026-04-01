@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Archive, MailOpen, MailWarning } from "lucide-react";
+import { Archive, ArchiveRestore, MailOpen, MailWarning } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -24,10 +24,11 @@ type SortDir = "asc" | "desc";
 interface EmailsTableProps {
   emails: Email[];
   selectedId?: number | null;
+  isArchiveView?: boolean;
   onSelectEmail: (id: number) => void;
 }
 
-export function EmailsTable({ emails, selectedId, onSelectEmail }: EmailsTableProps) {
+export function EmailsTable({ emails, selectedId, isArchiveView, onSelectEmail }: EmailsTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("timestamp");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
@@ -60,9 +61,9 @@ export function EmailsTable({ emails, selectedId, onSelectEmail }: EmailsTablePr
     return sortDir === "asc" ? " \u2191" : " \u2193";
   }
 
-  async function handleArchive(e: React.MouseEvent, id: number) {
+  async function handleToggleArchive(e: React.MouseEvent, id: number) {
     e.stopPropagation();
-    await updateEmail(id, { archived: true });
+    await updateEmail(id, { archived: !isArchiveView });
   }
 
   function formatTimestamp(ts: string) {
@@ -138,17 +139,25 @@ export function EmailsTable({ emails, selectedId, onSelectEmail }: EmailsTablePr
             </TableCell>
             <TableCell>
               <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={(e) => handleArchive(e, email.id)}
-                  >
-                    <Archive className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Archive this email</TooltipContent>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={(e) => handleToggleArchive(e, email.id)}
+                    >
+                      {isArchiveView ? (
+                        <ArchiveRestore className="h-4 w-4" />
+                      ) : (
+                        <Archive className="h-4 w-4" />
+                      )}
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {isArchiveView ? "Unarchive this email" : "Archive this email"}
+                </TooltipContent>
               </Tooltip>
             </TableCell>
           </TableRow>
