@@ -18,7 +18,7 @@ import { EmailDetail } from "@/components/email-detail";
 type ViewFilter = "inbox" | "archived";
 
 function App() {
-  const { emails, archivedEmails, unreadCount, connectionStatus, onMessage } =
+  const { emails, archivedEmails, unreadCount, connectionStatus } =
     useWebSocket();
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewFilter, setViewFilter] = useState<ViewFilter>("inbox");
@@ -122,7 +122,7 @@ function App() {
             <EmailDetail
               emailId={selectedEmailId}
               emails={emails}
-              onMessage={onMessage}
+              archivedEmails={archivedEmails}
               onClose={closePanel}
             />
           )}

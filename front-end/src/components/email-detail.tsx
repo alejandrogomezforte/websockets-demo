@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Archive, ArchiveRestore, MailOpen, MailWarning } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,53 +7,37 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getEmail, updateEmail } from "@/lib/api";
+import { updateEmail } from "@/lib/api";
 import type { Email } from "@/types";
 
 interface EmailDetailProps {
   emailId: number;
   emails: Email[];
-  onMessage: (handler: (msg: { type: string; emailId?: number }) => void) => () => void;
+  archivedEmails: Email[];
   onClose: () => void;
 }
 
-export function EmailDetail({ emailId, emails, onMessage, onClose }: EmailDetailProps) {
-  const [email, setEmail] = useState<Email | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [archivedBanner, setArchivedBanner] = useState(false);
+export function EmailDetail({ emailId, emails, archivedEmails, onClose }: EmailDetailProps) {
+  const markedAsReadRef = useRef<number | null>(null);
 
-  // Fetch email and mark as read
+  // Derive email from WS state — no REST fetch
+  const email =
+    emails.find((e) => e.id === emailId) ??
+    archivedEmails.find((e) => e.id === emailId) ??
+    null;
+
+  // Derive archive detection
+  const wasArchivedByOther =
+    !emails.some((e) => e.id === emailId) &&
+    archivedEmails.some((e) => e.id === emailId);
+
+  // Mark as read on open (still a REST mutation)
   useEffect(() => {
-    setEmail(null);
-    setError(null);
-    setArchivedBanner(false);
-
-    getEmail(emailId)
-      .then((data) => {
-        setEmail(data);
-        if (!data.read) {
-          updateEmail(data.id, { read: true }).then(setEmail);
-        }
-      })
-      .catch(() => setError("Email not found"));
-  }, [emailId]);
-
-  // Listen for archive events targeting this email
-  useEffect(() => {
-    const unsubscribe = onMessage((msg) => {
-      if (msg.type === "email_archived" && msg.emailId === emailId) {
-        setArchivedBanner(true);
-      }
-      if (msg.type === "emails_updated") {
-        const stillExists = emails.some((e) => e.id === emailId);
-        if (!stillExists && email && !archivedBanner) {
-          setArchivedBanner(true);
-        }
-      }
-    });
-
-    return unsubscribe;
-  }, [emailId, onMessage, emails, email, archivedBanner]);
+    if (email && !email.read && markedAsReadRef.current !== emailId) {
+      markedAsReadRef.current = emailId;
+      updateEmail(emailId, { read: true });
+    }
+  }, [email, emailId]);
 
   async function handleToggleArchive() {
     if (!email) return;
@@ -61,21 +45,17 @@ export function EmailDetail({ emailId, emails, onMessage, onClose }: EmailDetail
     onClose();
   }
 
-  if (error) {
+  if (!email) {
     return (
       <div className="space-y-4">
-        <p className="text-destructive">{error}</p>
+        <p className="text-destructive">Email not found</p>
       </div>
     );
   }
 
-  if (!email) {
-    return <p className="text-muted-foreground">Loading...</p>;
-  }
-
   return (
     <div className="space-y-6">
-      {archivedBanner && (
+      {wasArchivedByOther && (
         <div className="rounded-md border border-destructive bg-destructive/10 p-4 flex items-center justify-between">
           <p className="text-sm text-destructive font-medium">
             This email has been archived by another user.
@@ -86,7 +66,7 @@ export function EmailDetail({ emailId, emails, onMessage, onClose }: EmailDetail
         </div>
       )}
 
-      {!archivedBanner && (
+      {!wasArchivedByOther && (
         <Tooltip>
           <TooltipTrigger
             render={

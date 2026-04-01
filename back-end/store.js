@@ -28,10 +28,16 @@ function addEmail(data) {
   return email;
 }
 
+const MUTABLE_FIELDS = ["from", "to", "subject", "body", "read", "archived"];
+
 function updateEmail(id, data) {
   const email = emails.find((e) => e.id === id);
   if (!email) return null;
-  Object.assign(email, data);
+  for (const key of MUTABLE_FIELDS) {
+    if (key in data) {
+      email[key] = data[key];
+    }
+  }
   return email;
 }
 

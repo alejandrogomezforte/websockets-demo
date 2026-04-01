@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Email } from "@/types";
 
 export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
@@ -8,19 +8,13 @@ interface WebSocketMessage {
   emails?: Email[];
   archivedEmails?: Email[];
   unreadCount?: number;
-  clientId?: string;
-  emailId?: number;
-  message?: string;
 }
-
-type MessageHandler = (msg: WebSocketMessage) => void;
 
 interface UseWebSocketReturn {
   emails: Email[];
   archivedEmails: Email[];
   unreadCount: number;
   connectionStatus: ConnectionStatus;
-  onMessage: (handler: MessageHandler) => () => void;
 }
 
 const WS_URL = "ws://localhost:3000";
@@ -36,14 +30,6 @@ export function useWebSocket(): UseWebSocketReturn {
   const wsRef = useRef<WebSocket | null>(null);
   const backoffRef = useRef(1000);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handlersRef = useRef<Set<MessageHandler>>(new Set());
-
-  const onMessage = useCallback((handler: MessageHandler) => {
-    handlersRef.current.add(handler);
-    return () => {
-      handlersRef.current.delete(handler);
-    };
-  }, []);
 
   useEffect(() => {
     let unmounted = false;
@@ -72,9 +58,6 @@ export function useWebSocket(): UseWebSocketReturn {
             setArchivedEmails(msg.archivedEmails ?? []);
             setUnreadCount(msg.unreadCount ?? 0);
           }
-
-          // Notify all registered handlers
-          handlersRef.current.forEach((handler) => handler(msg));
         } catch {
           console.error("[WS] Failed to parse message");
         }
@@ -113,5 +96,5 @@ export function useWebSocket(): UseWebSocketReturn {
     };
   }, []);
 
-  return { emails, archivedEmails, unreadCount, connectionStatus, onMessage };
+  return { emails, archivedEmails, unreadCount, connectionStatus };
 }
