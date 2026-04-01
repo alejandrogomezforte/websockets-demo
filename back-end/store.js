@@ -5,8 +5,8 @@ const dataPath = path.join(__dirname, "..", "data", "emails.json");
 let emails = JSON.parse(fs.readFileSync(dataPath, "utf-8"));
 let nextId = Math.max(...emails.map((e) => e.id)) + 1;
 
-function getEmails() {
-  return emails.filter((e) => !e.archived);
+function getEmails({ archived = false } = {}) {
+  return emails.filter((e) => e.archived === archived);
 }
 
 function getEmailById(id) {
