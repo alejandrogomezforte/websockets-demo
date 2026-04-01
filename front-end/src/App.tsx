@@ -1,6 +1,12 @@
 import { useSearchParams } from "react-router-dom";
+import { Mail, MailPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ConnectionStatusBadge } from "@/components/connection-status";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { EmailsTable } from "@/components/emails-table";
@@ -41,7 +47,15 @@ function App() {
         </button>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
-            <Badge variant="destructive">{unreadCount} unread</Badge>
+            <Tooltip>
+              <TooltipTrigger>
+                <Badge variant="destructive" className="gap-1.5">
+                  <Mail className="h-3.5 w-3.5" />
+                  {unreadCount}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>Unread emails</TooltipContent>
+            </Tooltip>
           )}
           <ConnectionStatusBadge status={connectionStatus} />
         </div>
@@ -56,7 +70,15 @@ function App() {
             <h2 className="text-lg font-medium">
               {emails.length} email{emails.length !== 1 && "s"}
             </h2>
-            <Button onClick={openCompose}>Compose</Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button onClick={openCompose} className="gap-1.5">
+                  <MailPlus className="h-4 w-4" />
+                  Compose
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Write a new email</TooltipContent>
+            </Tooltip>
           </div>
           <EmailsTable
             emails={emails}

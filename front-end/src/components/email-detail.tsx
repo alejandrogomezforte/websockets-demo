@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
+import { Archive, MailOpen, MailWarning } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { getEmail, updateEmail } from "@/lib/api";
 import type { Email } from "@/types";
 
@@ -81,17 +87,27 @@ export function EmailDetail({ emailId, emails, onMessage, onClose }: EmailDetail
       )}
 
       {!archivedBanner && (
-        <Button variant="ghost" size="sm" onClick={handleArchive}>
-          Archive
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="sm" onClick={handleArchive} className="gap-1.5">
+              <Archive className="h-4 w-4" />
+              Archive
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Archive this email</TooltipContent>
+        </Tooltip>
       )}
 
       <div className="space-y-4">
         <div>
           <h2 className="text-xl font-semibold">{email.subject}</h2>
           <div className="flex items-center gap-2 mt-1">
-            <Badge variant={email.read ? "secondary" : "default"}>
-              {email.read ? "Read" : "Unread"}
+            <Badge variant={email.read ? "secondary" : "default"} className="gap-1">
+              {email.read ? (
+                <><MailOpen className="h-3 w-3" /> Read</>
+              ) : (
+                <><MailWarning className="h-3 w-3" /> Unread</>
+              )}
             </Badge>
           </div>
         </div>
