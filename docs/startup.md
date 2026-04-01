@@ -258,6 +258,12 @@ Each phase has a dedicated document in `docs/` with detailed implementation step
 | 3 | [phase-3-websockets.md](phase-3-websockets.md) | Real-time updates via WebSocket | Phase 2 |
 | 4 | [phase-4-side-panel.md](phase-4-side-panel.md) | Collapsible side panel layout | Phase 3 |
 | 5 | [phase-5-archive-filter.md](phase-5-archive-filter.md) | Archive view & inbox/archived toggle | Phase 4 |
+| 6 | [phase-6-derive-detail-from-ws.md](phase-6-derive-detail-from-ws.md) | Derive email detail from WS state | Phase 5 |
+| 7 | [phase-7-whitelist-mutable-fields.md](phase-7-whitelist-mutable-fields.md) | Whitelist mutable fields in store | Phase 5 |
+| 8 | [phase-8-delta-broadcasts.md](phase-8-delta-broadcasts.md) | Delta broadcasts instead of full state | Phase 6 |
+| 9 | [phase-9-sequence-numbers.md](phase-9-sequence-numbers.md) | Message sequence numbers & gap detection | Phase 8 |
+| 10 | [phase-10-authentication.md](phase-10-authentication.md) | Token-based auth for REST & WS | Phase 7 |
+| 11 | [phase-11-rooms.md](phase-11-rooms.md) | WebSocket rooms for scoped broadcasts | Phase 10 |
 
 ### Phase 1 — Project Setup
 Scaffold the back-end (Express + ws + cors) and front-end (Vite + React-TS + shadcn/ui) projects. Verify both run and the front-end can call the back-end.
@@ -286,3 +292,34 @@ Make archived emails accessible again:
 - **Inbox/Archived toggle** in the toolbar — two buttons showing counts
 - **Unarchive** action to move emails back to inbox
 - **Real-time** — both views update live via WebSocket
+
+### Phase 6 — Derive Email Detail from WS State
+Eliminate dual state sources:
+- **Remove REST fetch** from email detail — derive data from WebSocket state
+- **Simplify archive detection** — computed value instead of message subscription
+
+### Phase 7 — Whitelist Mutable Fields
+Security hardening:
+- **Restrict `updateEmail`** to only modify allowed fields (read, archived, etc.)
+- **Prevent corruption** — clients can't overwrite id or timestamp
+
+### Phase 8 — Delta Broadcasts
+Scalability improvement:
+- **Send deltas** (`email_created`, `email_updated`, `email_deleted`) instead of full state
+- **Full sync only on connection** — reduces bandwidth by orders of magnitude
+
+### Phase 9 — Message Sequence Numbers
+Reliability improvement:
+- **Sequence counter** on every server message
+- **Gap detection** on the client — triggers automatic re-sync when messages are missed
+
+### Phase 10 — Authentication
+Multi-user foundation:
+- **Token-based auth** for REST (header) and WebSocket (query param)
+- **User identity** attached to connections and requests
+
+### Phase 11 — WebSocket Rooms
+Scoped broadcasts:
+- **Room system** — clients join rooms based on identity
+- **Targeted broadcasts** — personal events only reach the relevant user
+- **Shared inbox** events still reach everyone
