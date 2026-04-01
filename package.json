@@ -1,0 +1,12 @@
+{
+  "name": "websockets-mvp",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n back,front -c blue,green \"npm run dev:back\" \"npm run dev:front\"",
+    "dev:back": "cd back-end && node server.js",
+    "dev:front": "cd front-end && npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
