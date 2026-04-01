@@ -1,5 +1,6 @@
-const WebSocket = require("ws");
 const store = require("../store");
+const { broadcastToRoom } = require("./rooms");
+const { getUserIdByEmail } = require("../auth");
 
 let seq = 0;
 
@@ -7,18 +8,10 @@ function getCurrentSeq() {
   return seq;
 }
 
-function broadcast(wss, payload) {
-  const message = JSON.stringify({ ...payload, seq: ++seq });
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message);
-    }
-  });
-}
-
-function buildSyncPayload() {
-  const emails = store.getEmails();
-  const archivedEmails = store.getEmails({ archived: true });
+function buildSyncPayload(userEmail) {
+  const opts = userEmail ? { userEmail } : {};
+  const emails = store.getEmails(opts);
+  const archivedEmails = store.getEmails({ ...opts, archived: true });
   return {
     type: "emails_sync",
     seq,
@@ -28,12 +21,36 @@ function buildSyncPayload() {
   };
 }
 
-function broadcastEmailCreated(wss, email) {
-  broadcast(wss, { type: "email_created", email });
+function broadcastEmailCreated(email) {
+  const payload = { type: "email_created", email, seq: ++seq };
+  // Notify shared inbox
+  broadcastToRoom("inbox:all", payload);
+  // Notify the recipient's personal room
+  const recipientId = getUserIdByEmail(email.to);
+  if (recipientId) {
+    broadcastToRoom(`inbox:${recipientId}`, payload);
+  }
+  // Notify the sender's personal room
+  const senderId = getUserIdByEmail(email.from);
+  if (senderId) {
+    broadcastToRoom(`inbox:${senderId}`, payload);
+  }
 }
 
-function broadcastEmailUpdated(wss, email) {
-  broadcast(wss, { type: "email_updated", email });
+function broadcastEmailUpdated(email) {
+  const payload = { type: "email_updated", email, seq: ++seq };
+  // Notify shared inbox (archive/unarchive affects everyone)
+  broadcastToRoom("inbox:all", payload);
+  // Notify the recipient's personal room
+  const recipientId = getUserIdByEmail(email.to);
+  if (recipientId) {
+    broadcastToRoom(`inbox:${recipientId}`, payload);
+  }
+  // Notify the sender's personal room
+  const senderId = getUserIdByEmail(email.from);
+  if (senderId) {
+    broadcastToRoom(`inbox:${senderId}`, payload);
+  }
 }
 
 module.exports = {

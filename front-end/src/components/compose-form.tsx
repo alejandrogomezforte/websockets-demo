@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/auth-context";
 import { sendEmail } from "@/lib/api";
 
 interface ComposeFormProps {
@@ -9,8 +10,9 @@ interface ComposeFormProps {
 }
 
 export function ComposeForm({ onClose }: ComposeFormProps) {
+  const { user } = useAuth();
   const [form, setForm] = useState({
-    from: "",
+    from: user.email,
     to: "",
     subject: "",
     body: "",
@@ -49,10 +51,9 @@ export function ComposeForm({ onClose }: ComposeFormProps) {
             id="from"
             name="from"
             type="email"
-            placeholder="you@example.com"
             value={form.from}
-            onChange={handleChange}
-            required
+            readOnly
+            disabled
           />
         </div>
 

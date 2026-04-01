@@ -8,6 +8,11 @@ function getUserByToken(token) {
   return USERS[token] || null;
 }
 
+function getUserIdByEmail(email) {
+  const user = Object.values(USERS).find((u) => u.email === email);
+  return user ? user.id : null;
+}
+
 function authMiddleware(req, res, next) {
   const token = req.headers.authorization?.replace("Bearer ", "");
   const user = getUserByToken(token);
@@ -16,4 +21,4 @@ function authMiddleware(req, res, next) {
   next();
 }
 
-module.exports = { USERS, getUserByToken, authMiddleware };
+module.exports = { USERS, getUserByToken, getUserIdByEmail, authMiddleware };

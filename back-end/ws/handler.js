@@ -1,16 +1,26 @@
 const { buildSyncPayload } = require("./broadcast");
+const { join, leaveAll } = require("./rooms");
 
 let clientCounter = 0;
 
 function handleConnection(ws) {
   const clientId = `client-${++clientCounter}`;
-  console.log(`[WS] ${clientId} connected`);
+  const userName = ws.user?.name ?? "unknown";
+  console.log(`[WS] ${clientId} (${userName}) connected`);
+
+  // Auto-join rooms based on authenticated user
+  join(ws, "inbox:all");
+  if (ws.user) {
+    join(ws, `inbox:${ws.user.id}`);
+  }
+
+  const userEmail = ws.user?.email;
 
   // 1. Send connection acknowledgment
   ws.send(JSON.stringify({ type: "connection_ack", clientId }));
 
   // 2. Send full sync with current seq (only on connection)
-  ws.send(JSON.stringify(buildSyncPayload()));
+  ws.send(JSON.stringify(buildSyncPayload(userEmail)));
 
   // 3. Handle incoming messages
   ws.on("message", (raw) => {
@@ -18,8 +28,7 @@ function handleConnection(ws) {
       const msg = JSON.parse(raw.toString());
 
       if (msg.type === "get_emails") {
-        // Re-sync: send full state with current seq
-        ws.send(JSON.stringify(buildSyncPayload()));
+        ws.send(JSON.stringify(buildSyncPayload(userEmail)));
       } else {
         ws.send(
           JSON.stringify({
@@ -35,13 +44,14 @@ function handleConnection(ws) {
     }
   });
 
-  // 4. Handle close
+  // 4. Handle close — clean up room memberships
   ws.on("close", () => {
-    console.log(`[WS] ${clientId} disconnected`);
+    leaveAll(ws);
+    console.log(`[WS] ${clientId} (${userName}) disconnected`);
   });
 
   ws.on("error", (err) => {
-    console.error(`[WS] ${clientId} error:`, err.message);
+    console.error(`[WS] ${clientId} (${userName}) error:`, err.message);
   });
 }
 
